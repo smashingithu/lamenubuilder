@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshByte Menu Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-cream': '#fdfbf7',
+                        'brand-dark': '#2c2c2c',
+                        'brand-amber': '#d97706',
+                        'brand-gray': '#4b5563',
+                    },
+                    fontFamily: {
+                        sans: ['Lato', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #e5e5e5;
+            -webkit-print-color-adjust: exact;
+        }
+        
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 8px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #d97706; border-radius: 4px; }
+
+        /* Paper Texture */
+        .paper-texture {
+            background-color: #fdfbf7;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+        }
+
+        /* Checkbox styling */
+        .custom-checkbox:checked + div {
+            border-color: #d97706;
+            background-color: #fffbeb;
+        }
+        .custom-checkbox:checked + div .check-icon {
+            opacity: 1;
+        }
+
+        /* A4 Page Dimensions */
+        .menu-page {
+            width: 210mm;
+            min-height: 297mm;
+            max-width: 100%;
+            margin-bottom: 2rem;
+            position: relative;
+            background-color: #fdfbf7;
+        }
+
+        /* Print Styles - Multi-page Handling */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            body { background: white; margin: 0; padding: 0; }
+            .no-print { display: none !important; }
+            .w-full, .md\:w-2\/3 { width: 100% !important; max-width: none !important; flex: none !important; }
+            body > div:first-child { display: none; }
+            body > div:last-child { padding: 0 !important; background: white !important; display: block !important; width: 100% !important; height: auto !important; overflow: visible !important; }
+            
+            .print-wrapper {
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            .menu-page {
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
+                page-break-after: always;
+                box-shadow: none;
+                border: none;
+                padding: 10mm;
+            }
+            
+            .menu-page:last-child {
+                page-break-after: auto;
+            }
+
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- LEFT PANEL: FORM BUILDER -->
+    <div class="w-full md:w-1/3 bg-white shadow-xl z-10 flex flex-col h-full no-print">
+        <div class="p-6 border-b border-gray-200 bg-brand-dark text-white">
+            <h1 class="font-serif text-2xl font-bold flex items-center justify-center">
+                <i class="fa-solid fa-utensils text-brand-amber mr-2"></i> Menu Builder
+            </h1>
+            <p class="text-gray-400 text-sm mt-1 text-center">Select items & customize your design</p>
+        </div>
+
+        <div class="flex-grow overflow-y-auto p-6 custom-scroll space-y-8">
+            
+            <!-- Event Details -->
+            <div class="space-y-3">
+                <label class="block text-sm font-bold text-gray-700 uppercase tracking-wide">Menu Title / Event Name</label>
+                <div class="flex gap-2">
+                    <input type="text" id="menuTitle" placeholder="e.g. Nupur's Birthday Celebration" class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-brand-amber font-serif text-lg" onkeyup="generateMenu()">
+                </div>
+                
+                <label class="block text-sm font-bold text-gray-700 uppercase tracking-wide mt-4">Date (Optional)</label>
+                <input type="text" id="menuDate" placeholder="e.g. 5 December 2025" class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-brand-amber font-serif" onkeyup="generateMenu()">
+            </div>
+
+            <!-- Welcome Drinks (Manual Entry) -->
+            <div class="bg-amber-50 p-4 rounded border border-amber-100">
+                <h2 class="font-serif text-xl font-bold text-brand-amber mb-3 border-b border-amber-200 pb-1">Welcome Drinks</h2>
+                <div class="space-y-2">
+                    <input type="text" id="drink-1" placeholder="Drink Item 1" class="w-full p-2 border border-gray-300 rounded text-sm focus:border-brand-amber outline-none" onkeyup="generateMenu()">
+                    <input type="text" id="drink-2" placeholder="Drink Item 2" class="w-full p-2 border border-gray-300 rounded text-sm focus:border-brand-amber outline-none" onkeyup="generateMenu()">
+                    <input type="text" id="drink-3" placeholder="Drink Item 3" class="w-full p-2 border border-gray-300 rounded text-sm focus:border-brand-amber outline-none" onkeyup="generateMenu()">
+                    <input type="text" id="drink-4" placeholder="Drink Item 4" class="w-full p-2 border border-gray-300 rounded text-sm focus:border-brand-amber outline-none" onkeyup="generateMenu()">
+                    <input type="text" id="drink-5" placeholder="Drink Item 5" class="w-full p-2 border border-gray-300 rounded text-sm focus:border-brand-amber outline-none" onkeyup="generateMenu()">
+                </div>
+            </div>
+
+            <!-- Category: Starters -->
+            <div>
+                <div class="flex justify-between items-end mb-4 border-b border-gray-200 pb-2">
+                    <h2 class="font-serif text-xl font-bold text-brand-dark">Starters</h2>
+                    <input type="text" id="time-starters" placeholder="Time (e.g. 6pm - 7pm)" class="text-xs p-2 border border-gray-300 rounded w-40 focus:outline-none focus:border-brand-amber text-right" onkeyup="generateMenu()">
+                </div>
+                <div class="space-y-2" id="starters-list"></div>
+            </div>
+
+            <!-- Category: Mains -->
+            <div>
+                <div class="flex justify-between items-end mb-4 border-b border-gray-200 pb-2">
+                    <h2 class="font-serif text-xl font-bold text-brand-dark">Mains</h2>
+                    <input type="text" id="time-mains" placeholder="Time (e.g. 8pm Onwards)" class="text-xs p-2 border border-gray-300 rounded w-40 focus:outline-none focus:border-brand-amber text-right" onkeyup="generateMenu()">
+                </div>
+                <div class="space-y-2" id="mains-list"></div>
+            </div>
+
+            <!-- Category: Accompaniments -->
+            <div>
+                <div class="flex justify-between items-end mb-4 border-b border-gray-200 pb-2">
+                    <h2 class="font-serif text-xl font-bold text-brand-dark">Accompaniments</h2>
+                    <input type="text" id="time-sides" placeholder="Time (Optional)" class="text-xs p-2 border border-gray-300 rounded w-40 focus:outline-none focus:border-brand-amber text-right" onkeyup="generateMenu()">
+                </div>
+                <div class="space-y-2" id="sides-list"></div>
+            </div>
+
+            <!-- Category: Dessert -->
+            <div>
+                <div class="flex justify-between items-end mb-4 border-b border-gray-200 pb-2">
+                    <h2 class="font-serif text-xl font-bold text-brand-dark">Dessert</h2>
+                    <input type="text" id="time-desserts" placeholder="Time (Optional)" class="text-xs p-2 border border-gray-300 rounded w-40 focus:outline-none focus:border-brand-amber text-right" onkeyup="generateMenu()">
+                </div>
+                <div class="space-y-2" id="desserts-list"></div>
+            </div>
+        </div>
+
+        <div class="p-6 border-t border-gray-200 bg-gray-50">
+            <button onclick="generateMenu()" class="w-full bg-brand-dark hover:bg-black text-white font-bold py-4 px-6 rounded shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-rotate text-brand-amber"></i> Refresh Preview
+            </button>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL: PREVIEW -->
+    <div class="w-full md:w-2/3 bg-gray-200 flex flex-col items-center p-8 overflow-y-auto relative print-wrapper">
+        
+        <!-- Toolbar -->
+        <div class="fixed top-6 right-6 flex gap-3 no-print z-20">
+            <button onclick="downloadDoc()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition flex items-center gap-2">
+                <i class="fa-solid fa-file-word"></i> Download .doc
+            </button>
+            <button onclick="window.print()" class="bg-brand-amber hover:bg-amber-700 text-white font-bold py-2 px-4 rounded shadow transition flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Print Menu
+            </button>
+        </div>
+
+        <!-- PAGE 1 -->
+        <div id="page-1" class="menu-page paper-texture shadow-2xl p-12 md:p-16 flex flex-col relative text-center">
+            
+            <!-- Decorative Border -->
+            <div class="absolute top-4 left-4 right-4 bottom-4 border-4 border-double border-brand-amber pointer-events-none opacity-50 z-0"></div>
+
+            <!-- Header Text -->
+            <div class="text-center mb-8 relative z-10 pt-4">
+                <h1 id="preview-title-p1" class="font-serif text-4xl font-bold text-brand-dark mb-2 leading-tight">Menu</h1>
+                <p id="preview-date-p1" class="font-serif text-lg text-brand-gray italic"></p>
+            </div>
+
+            <!-- Welcome Drinks Section -->
+            <div id="preview-welcome" class="text-center relative z-10 mb-8 hidden">
+                <h3 class="font-serif text-lg font-bold text-brand-amber mb-3 uppercase tracking-wider border-b border-brand-amber/30 pb-2 inline-block">Welcome Drinks</h3>
+                <ul id="welcome-list" class="space-y-2 text-brand-dark font-sans text-base font-bold"></ul>
+            </div>
+
+            <!-- Page 1 Content Grid: Starters (Left) & Mains (Right) -->
+            <div class="flex-grow grid grid-cols-2 gap-8 relative z-10 text-left items-start">
+                
+                <!-- Left Column -->
+                <div class="space-y-6 text-center">
+                    <div id="preview-starters" class="hidden">
+                        <h3 class="font-serif text-xl font-bold text-brand-amber mb-1 uppercase tracking-wider border-b border-brand-amber/30 pb-2 inline-block">Starters</h3>
+                        <p id="disp-time-starters" class="text-sm font-bold text-brand-gray mb-3 font-sans uppercase tracking-wide"></p>
+                        <ul class="space-y-2 text-brand-dark font-sans text-base font-semibold"></ul>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="space-y-6 text-center">
+                    <div id="preview-mains" class="hidden">
+                        <h3 class="font-serif text-xl font-bold text-brand-amber mb-1 uppercase tracking-wider border-b border-brand-amber/30 pb-2 inline-block">Mains</h3>
+                        <p id="disp-time-mains" class="text-sm font-bold text-brand-gray mb-3 font-sans uppercase tracking-wide"></p>
+                        <ul class="space-y-2 text-brand-dark font-sans text-base font-semibold"></ul>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Page 1 Footer Hint -->
+            <div class="mt-4 relative z-10 text-brand-gray/50 text-xs italic">
+                (Continued on next page...)
+            </div>
+        </div>
+
+        <!-- PAGE 2 -->
+        <div id="page-2" class="menu-page paper-texture shadow-2xl p-12 md:p-16 flex flex-col relative text-center">
+            
+            <!-- Decorative Border -->
+            <div class="absolute top-4 left-4 right-4 bottom-4 border-4 border-double border-brand-amber pointer-events-none opacity-50 z-0"></div>
+
+             <!-- Header Text (Repeated) -->
+             <div class="text-center mb-10 relative z-10 pt-4 opacity-60">
+                 <h1 id="preview-title-p2" class="font-serif text-3xl font-bold text-brand-dark mb-1 leading-tight">Menu</h1>
+                 <p id="preview-date-p2" class="font-serif text-base text-brand-gray italic"></p>
+                 <p class="font-serif text-xs text-brand-gray italic uppercase tracking-widest mt-1">(Continued)</p>
+            </div>
+
+            <!-- Page 2 Content Grid: Sides (Left) & Desserts (Right) -->
+            <div class="flex-grow grid grid-cols-2 gap-8 relative z-10 text-left items-start">
+                
+                <!-- Left Column -->
+                <div class="space-y-6 text-center">
+                    <div id="preview-sides" class="hidden">
+                        <h3 class="font-serif text-xl font-bold text-brand-amber mb-1 uppercase tracking-wider border-b border-brand-amber/30 pb-2 inline-block">Accompaniments</h3>
+                        <p id="disp-time-sides" class="text-sm font-bold text-brand-gray mb-3 font-sans uppercase tracking-wide"></p>
+                        <ul class="space-y-2 text-brand-dark font-sans text-base font-semibold"></ul>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="space-y-6 text-center">
+                    <div id="preview-desserts" class="hidden">
+                        <h3 class="font-serif text-xl font-bold text-brand-amber mb-1 uppercase tracking-wider border-b border-brand-amber/30 pb-2 inline-block">Dessert</h3>
+                        <p id="disp-time-desserts" class="text-sm font-bold text-brand-gray mb-3 font-sans uppercase tracking-wide"></p>
+                        <ul class="space-y-2 text-brand-dark font-sans text-base font-semibold"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="mt-8 relative z-10">
+                <i class="fa-solid fa-leaf text-brand-amber text-lg"></i>
+                <p class="text-brand-gray text-xs mt-1 font-sans uppercase tracking-widest">Bon Appétit</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- DATA CONFIGURATION ---
+        let menuData = {
+            starters: [
+                { name: "Chicken Tikka", desc: "" },
+                { name: "Malai Tikka", desc: "" },
+                { name: "Lasooni Tikka", desc: "" },
+                { name: "Achari Tikka", desc: "" },
+                { name: "Ajwani Fish Tikka", desc: "" },
+                { name: "Seekh Kebab (Chicken / Lamb)", desc: "" },
+                { name: "Amritsari Fish Pakoda", desc: "" },
+                { name: "Chicken 65 (Dry)", desc: "" },
+                { name: "Paneer Tikka", desc: "" },
+                { name: "Hara Bhara Kebab", desc: "" },
+                { name: "Veg Shami Kebab", desc: "" },
+                { name: "Veg Corn Kebab", desc: "" },
+                { name: "Onion Bhaji", desc: "" },
+                { name: "Paneer 65 (Dry)", desc: "" },
+                { name: "Cocktail Samosa", desc: "" },
+                { name: "Golgappe", desc: "" },
+                { name: "Dahi Bhalla Chaat", desc: "" },
+                { name: "Papdi Chaat", desc: "" },
+                { name: "Chicken Tostadas", desc: "" },
+                { name: "Aaloo Chaat Bombs", desc: "" },
+                { name: "Chicken Malai Tikka", desc: "" }
+            ],
+            mains: [
+                { name: "Butter Chicken", desc: "" },
+                { name: "Chicken Tikka Masala", desc: "" },
+                { name: "Murg Lababdar", desc: "" },
+                { name: "Kadhai Chicken", desc: "" },
+                { name: "Homemade Chicken Curry", desc: "" },
+                { name: "Chicken Madras", desc: "" },
+                { name: "Ludhiana Chicken", desc: "" },
+                { name: "Murg Saagwala", desc: "" },
+                { name: "Goat Curry (Homemade)", desc: "" },
+                { name: "Rogan Josh (Lamb/Goat)", desc: "" },
+                { name: "Lamb Vindaloo", desc: "" },
+                { name: "Lamb Korma", desc: "" },
+                { name: "Lamb Saagwala", desc: "" },
+                { name: "Paneer Butter Masala / Makhni", desc: "" },
+                { name: "Paneer Tikka Masala", desc: "" },
+                { name: "Paneer Lababdar", desc: "" },
+                { name: "Shahi Paneer", desc: "" },
+                { name: "Palak Paneer", desc: "" },
+                { name: "Kadhai Paneer", desc: "" },
+                { name: "Muttar Paneer", desc: "" },
+                { name: "Methi Malai Paneer", desc: "" },
+                { name: "Corn Palak", desc: "" },
+                { name: "Mix Veg", desc: "" },
+                { name: "Aloo Gobhi", desc: "" },
+                { name: "Jeera Aloo", desc: "" },
+                { name: "Mushroom Hara Pyaz (Dry)", desc: "" },
+                { name: "Mushroom Mutter", desc: "" },
+                { name: "Fish Curry / Guest Choice", desc: "" },
+                { name: "Dal Makhni", desc: "" },
+                { name: "Dal Tadka", desc: "" },
+                { name: "Lasooni Dal Palak", desc: "" },
+                { name: "Dhaba Dal", desc: "" }
+            ],
+            sides: [
+                { name: "Laccha Paratha", desc: "" },
+                { name: "Naan", desc: "" },
+                { name: "Garlic Naan", desc: "" },
+                { name: "Plain Rice", desc: "" },
+                { name: "Jeera Rice", desc: "" },
+                { name: "Saffron Rice", desc: "" },
+                { name: "Veg Pulao", desc: "" },
+                { name: "Assorted Breads", desc: "" },
+                { name: "Green Salad", desc: "" }
+            ],
+            desserts: [
+                { name: "Gulab Jamun", desc: "" },
+                { name: "Phirni", desc: "" },
+                { name: "Kheer", desc: "" },
+                { name: "Ras Malai", desc: "" },
+                { name: "Kulfi", desc: "" },
+                { name: "Ice Cream", desc: "" }
+            ]
+        };
+
+        function init() {
+            renderCheckboxes('starters-list', menuData.starters, 'starter');
+            renderCheckboxes('mains-list', menuData.mains, 'main');
+            renderCheckboxes('sides-list', menuData.sides, 'side');
+            renderCheckboxes('desserts-list', menuData.desserts, 'dessert');
+            
+            document.getElementById('menuTitle').value = "Nupur's Birthday Celebration";
+            document.getElementById('menuDate').value = "5 December 2025";
+            document.getElementById('drink-1').value = "Aam Panna Fizz Mocktail";
+            generateMenu();
+        }
+
+        function renderCheckboxes(containerId, items, groupName) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = ""; 
+            items.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="cursor-pointer group relative block">
+                        <input type="checkbox" class="custom-checkbox sr-only" value="${index}" data-group="${groupName}" onchange="generateMenu()">
+                        <div class="border border-gray-200 rounded p-3 hover:bg-gray-50 transition flex items-start justify-between">
+                            <div class="w-full">
+                                <span class="font-bold text-brand-dark block">${item.name}</span>
+                            </div>
+                            <i class="fa-solid fa-check check-icon text-brand-amber opacity-0 transition"></i>
+                        </div>
+                    </label>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function generateMenu() {
+            const titleInput = document.getElementById('menuTitle').value;
+            const dateInput = document.getElementById('menuDate').value;
+            
+            // Update Page 1 Header
+            document.getElementById('preview-title-p1').innerText = titleInput || "Menu";
+            document.getElementById('preview-date-p1').innerText = dateInput;
+            
+            // Update Page 2 Header
+            document.getElementById('preview-title-p2').innerText = titleInput || "Menu";
+            document.getElementById('preview-date-p2').innerText = dateInput;
+
+            // Get Time Inputs
+            const timeStarters = document.getElementById('time-starters').value;
+            const timeMains = document.getElementById('time-mains').value;
+            const timeSides = document.getElementById('time-sides').value;
+            const timeDesserts = document.getElementById('time-desserts').value;
+
+            // Update Time Displays
+            document.getElementById('disp-time-starters').innerText = timeStarters;
+            document.getElementById('disp-time-mains').innerText = timeMains;
+            document.getElementById('disp-time-sides').innerText = timeSides;
+            document.getElementById('disp-time-desserts').innerText = timeDesserts;
+
+            // Update Welcome Drinks
+            updateWelcomeDrinks();
+
+            // Update Lists
+            updateSection('starters', menuData.starters, 'starter');
+            updateSection('mains', menuData.mains, 'main');
+            updateSection('sides', menuData.sides, 'side');
+            updateSection('desserts', menuData.desserts, 'dessert');
+        }
+
+        function updateWelcomeDrinks() {
+            const container = document.getElementById('preview-welcome');
+            const list = document.getElementById('welcome-list');
+            list.innerHTML = "";
+            
+            let hasDrinks = false;
+            for(let i=1; i<=5; i++) {
+                const val = document.getElementById(`drink-${i}`).value;
+                if(val && val.trim() !== "") {
+                    hasDrinks = true;
+                    const li = document.createElement('li');
+                    li.innerText = val;
+                    list.appendChild(li);
+                }
+            }
+
+            if(hasDrinks) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function updateSection(sectionKey, dataArray, groupName) {
+            const container = document.getElementById(`preview-${sectionKey}`);
+            const list = container.querySelector('ul');
+            list.innerHTML = ''; 
+
+            const checkboxes = document.querySelectorAll(`input[data-group="${groupName}"]:checked`);
+            
+            if (checkboxes.length > 0) {
+                container.classList.remove('hidden');
+                checkboxes.forEach(cb => {
+                    const index = cb.value;
+                    const item = dataArray[index];
+                    const li = document.createElement('li');
+                    // Larger Font size (~12pt equivalent)
+                    li.innerHTML = `<span class="font-bold font-serif text-base leading-tight">${item.name}</span>`;
+                    list.appendChild(li);
+                });
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // --- WORD EXPORT LOGIC ---
+        function downloadDoc() {
+            const title = document.getElementById('menuTitle').value || "Menu";
+            const date = document.getElementById('menuDate').value;
+            
+            const startersHTML = document.getElementById('preview-starters').innerHTML;
+            const mainsHTML = document.getElementById('preview-mains').innerHTML;
+            const sidesHTML = document.getElementById('preview-sides').innerHTML;
+            const dessertsHTML = document.getElementById('preview-desserts').innerHTML;
+            const welcomeHTML = document.getElementById('preview-welcome').innerHTML;
+
+            const header = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>${title}</title>
+                    <style>
+                        /* Increased Font Size for Doc Export (12pt Body) */
+                        body { font-family: 'Arial', sans-serif; background-color: white; font-size: 12pt; }
+                        .text-center { text-align: center; }
+                        h1 { font-size: 28pt; font-weight: bold; margin: 0; color: #2c2c2c; }
+                        h3 { font-size: 14pt; font-weight: bold; color: #d97706; text-transform: uppercase; margin-top: 20px; border-bottom: 2px solid #eee; padding-bottom: 5px; display: inline-block; }
+                        p { font-size: 12pt; color: #4b5563; margin: 5px 0; }
+                        ul { list-style-type: none; padding: 0; margin: 0; }
+                        li { margin-bottom: 8px; }
+                        .text-brand-gray { color: #6b7280; font-size: 11pt; font-weight: bold; text-transform: uppercase; }
+                        .font-serif { font-family: 'Times New Roman', serif; }
+                        .italic { font-style: italic; }
+                    </style>
+                </head>
+                <body>
+                    <!-- PAGE 1 -->
+                    <div class="text-center" style="margin-bottom: 30px;">
+                        <h1>${title}</h1>
+                        <p style="font-style:italic;">${date}</p>
+                    </div>
+                    
+                    <div class="text-center" style="margin-bottom: 30px;">
+                        ${welcomeHTML}
+                    </div>
+
+                    <!-- 2-Column Table for Page 1 -->
+                    <table width="100%" cellpadding="10" cellspacing="0" border="0">
+                        <tr>
+                            <td width="50%" valign="top" class="text-center">
+                                <div>${startersHTML}</div>
+                            </td>
+                            <td width="50%" valign="top" class="text-center">
+                                <div>${mainsHTML}</div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Page Break -->
+                    <br clear=all style='mso-special-character:line-break;page-break-before:always'>
+
+                    <!-- PAGE 2 -->
+                    <div class="text-center" style="margin-bottom: 30px;">
+                        <h1>${title}</h1>
+                        <p style="font-style:italic;">${date}</p>
+                        <p style="font-size: 10pt; font-style: italic; color: #888;">(Continued)</p>
+                    </div>
+
+                    <!-- 2-Column Table for Page 2 -->
+                    <table width="100%" cellpadding="10" cellspacing="0" border="0">
+                        <tr>
+                            <td width="50%" valign="top" class="text-center">
+                                <div>${sidesHTML}</div>
+                            </td>
+                            <td width="50%" valign="top" class="text-center">
+                                <div>${dessertsHTML}</div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="text-center" style="margin-top: 60px; font-size: 11pt; color: #d97706;">
+                        BON APPÉTIT
+                    </div>
+            `;
+            
+            const footer = "</body></html>";
+            const sourceBlob = new Blob(['\ufeff', header + footer], { type: 'application/msword' });
+            const sourceURL = URL.createObjectURL(sourceBlob);
+            const link = document.createElement("a");
+            link.href = sourceURL;
+            link.download = `${title}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.onload = init;
+
+    </script>
+</body>
+</html>
